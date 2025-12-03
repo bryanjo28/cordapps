@@ -1,0 +1,9 @@
+server:
+  port: 8080
+
+corda:
+  rpc:
+    host: localhost
+    port: 10006     # PartyA: 10006
+    username: user1
+    password: test

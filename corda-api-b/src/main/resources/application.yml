@@ -1,0 +1,9 @@
+server:
+  port: 8081   # <== Beda port biar gak bentrok dengan API PartyA
+
+corda:
+  rpc:
+    host: localhost
+    port: 10009   # <== RPC port PartyB
+    username: user1
+    password: test

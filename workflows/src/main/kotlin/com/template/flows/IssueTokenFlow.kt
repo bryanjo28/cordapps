@@ -9,20 +9,20 @@ import net.corda.core.transactions.SignedTransaction
 import net.corda.core.transactions.TransactionBuilder
 
 @InitiatingFlow
-@StartableByRPC
-class IssueTokenFlow(
-    private val amount: Int,
-    private val owner: Party
-) : FlowLogic<SignedTransaction>() {
+                @StartableByRPC
+                class IssueTokenFlow(
+                    private val amount: Int,
+                    private val owner: Party
+                ) : FlowLogic<SignedTransaction>() {
 
-    @Suspendable
-    override fun call(): SignedTransaction {
-        val notary = serviceHub.networkMapCache.notaryIdentities.first()
-        val output = MyTokenState(amount, owner)
+                    @Suspendable
+                    override fun call(): SignedTransaction {
+                        val notary = serviceHub.networkMapCache.notaryIdentities.first()
+                        val output = MyTokenState(amount, owner)
 
-        val txBuilder = TransactionBuilder(notary)
-            .addOutputState(output, MyTokenContract.ID)
-            .addCommand(MyTokenContract.Commands.Issue(), listOf(ourIdentity.owningKey, owner.owningKey))
+                        val txBuilder = TransactionBuilder(notary)
+                            .addOutputState(output, MyTokenContract.ID)
+                            .addCommand(MyTokenContract.Commands.Issue(), listOf(ourIdentity.owningKey, owner.owningKey))
 
         txBuilder.verify(serviceHub)
         val ptx = serviceHub.signInitialTransaction(txBuilder)

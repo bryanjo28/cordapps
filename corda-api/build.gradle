@@ -1,0 +1,48 @@
+import static org.gradle.api.JavaVersion.VERSION_17
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+
+plugins {
+    id 'org.springframework.boot'       // tanpa version
+    id 'io.spring.dependency-management' // tanpa version
+    id 'org.jetbrains.kotlin.jvm'        // tanpa version
+    id 'org.jetbrains.kotlin.plugin.spring' // tanpa version
+    id 'application'
+}
+
+
+
+group = "com.template.api"
+version = "1.0.0"
+
+repositories {
+    mavenLocal()
+    mavenCentral()
+    maven { url 'https://download.corda.net/maven/corda-dependencies' }
+    maven { url 'https://download.corda.net/maven/corda-releases' }
+}
+
+apply from: "${rootProject.projectDir}/repositories.gradle"
+
+dependencies {
+    implementation "org.springframework.boot:spring-boot-starter-web"
+    implementation "org.jetbrains.kotlin:kotlin-reflect"
+    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8"
+
+    // === Corda RPC dan Node API versi 4.12 ===
+    implementation "$corda_core_release_group:corda-rpc:$corda_core_release_version"
+    implementation "$corda_release_group:corda-node-api:$corda_release_version"
+
+    // === Modul lokal ===
+    implementation project(':workflows')
+    implementation project(':contracts')
+}
+
+
+application {
+    mainClass = 'com.template.api.CordaApiApplicationKt'
+}
+
+
+tasks.withType(KotlinCompile).configureEach {
+    kotlinOptions.jvmTarget = VERSION_17
+}
