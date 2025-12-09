@@ -45,20 +45,40 @@ class RupiahContract : Contract {
     }
 
     // ===================== TRANSFER ======================
+    // RupiahContract.kt
+
     private fun verifyTransfer(tx: LedgerTransaction, signers: Set<PublicKey>) {
         "Transfer must have exactly one input." using (tx.inputs.size == 1)
-        "Transfer must have exactly one output." using (tx.outputs.size == 1)
+
+        // Boleh 1 (full transfer) atau 2 (partial transfer) output
+        "Transfer must have one or two outputs." using (tx.outputs.size in 1..2)
 
         val input = tx.inputsOfType<RupiahState>().single()
-        val output = tx.outputsOfType<RupiahState>().single()
+        val outputs = tx.outputsOfType<RupiahState>()
 
-        "Issuer must not change." using (input.issuer == output.issuer)
-        "Amount must not change." using (input.amount == output.amount)
-        "Owner must change." using (input.owner != output.owner)
+        "There must be at least one RupiahState output." using outputs.isNotEmpty()
 
-        "Current owner must sign." using (input.owner.owningKey in signers)
-        "New owner must sign." using (output.owner.owningKey in signers)
+        // Issuer tidak boleh berubah di semua output
+        "Issuer must not change." using outputs.all { it.issuer == input.issuer }
+
+        val totalOutputAmount = outputs.sumOf { it.amount }
+        "Total output amount must equal input amount." using (totalOutputAmount == input.amount)
+
+        // Minimal ada 1 output yang owner-nya beda (kalau tidak, tidak ada transfer)
+        "At least one output must change owner." using outputs.any { it.owner != input.owner }
+
+        // Pemilik lama maksimal muncul di 1 output (kembalian)
+        "Old owner can appear in at most one output." using (
+                outputs.count { it.owner == input.owner } <= 1
+                )
+
+        // Semua owner yang terlibat harus sign (owner lama + semua owner baru)
+        val owners = mutableSetOf(input.owner)
+        owners.addAll(outputs.map { it.owner })
+
+        "All owners must sign." using owners.all { it.owningKey in signers }
     }
+
 
     // ===================== REDEEM ======================
     private fun verifyRedeem(tx: LedgerTransaction, signers: Set<PublicKey>) {

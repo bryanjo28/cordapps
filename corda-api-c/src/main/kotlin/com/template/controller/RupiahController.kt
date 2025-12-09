@@ -65,7 +65,8 @@ class RupiahController(private val proxy: CordaRPCOps) {
     fun transfer(
         @RequestParam txHash: String,
         @RequestParam index: Int,
-        @RequestParam newOwner: String
+        @RequestParam newOwner: String,
+        @RequestParam amount: Int          // ⬅️ jumlah yang mau ditransfer
     ): ResponseEntity<Map<String, Any>> {
 
         // 1. Validasi owner baru
@@ -83,8 +84,9 @@ class RupiahController(private val proxy: CordaRPCOps) {
                 TransferRupiahFlow::class.java,
                 txHash,
                 index,
-                newOwnerParty
-            ).returnValue.get()   // <-- result: TransferResult
+                newOwnerParty,
+                amount                  // ⬅️ kirim amount ke flow
+            ).returnValue.get()
         } catch (e: Exception) {
             return ResponseEntity.status(500).body(
                 mapOf(
@@ -94,15 +96,23 @@ class RupiahController(private val proxy: CordaRPCOps) {
             )
         }
 
-        // 3. Response JSON FE
-        return ResponseEntity.ok(
-            mapOf(
-                "status" to "success",
-                "txId" to result.txId,
-                "index" to result.index,
-                "message" to "Transfer Success"
-            )
+        // 3. Response JSON ke FE
+        // FE nanti pakai:
+        //  - txId + newOwnerIndex  => buat txHash/index ketika bank penerima mau transfer lagi
+        //  - txId + remainingOwnerIndex (kalau nggak null) => buat saldo sisa pemilik lama
+        val responseBody = mutableMapOf<String, Any>(
+            "status" to "success",
+            "txId" to result.txId,
+            "newOwnerIndex" to result.newOwnerIndex,
+            "message" to "Transfer Success"
         )
+
+        // kalau ada kembalian untuk owner lama, ikut dikirim
+        result.remainingOwnerIndex?.let {
+            responseBody["remainingOwnerIndex"] = it
+        }
+
+        return ResponseEntity.ok(responseBody)
     }
 
 
